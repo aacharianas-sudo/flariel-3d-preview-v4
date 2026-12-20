@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FLARIEL · Exfoliating Face Scrub · 100 ml</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{--paper:#fff;--ink:#101923;--mute:#546273;--rule:#e4e9ee;--active:#102237;--over:#edf5fc;margin:0;height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--paper);color:var(--ink);font:14px system-ui,sans-serif}
+body.dark{--paper:#101419;--ink:#f4f7fa;--mute:#bac8d4;--rule:#2e3944;--active:#176caa;--over:#253343;color-scheme:dark}
+header,footer,nav{display:flex;align-items:center}header{padding:18px 3vw 8px;gap:16px}
+strong{letter-spacing:.14em;font-size:15px}header span{border-left:1px solid var(--rule);padding-left:16px}small{font-size:12px;color:var(--mute);margin-left:auto}
+main{position:relative;min-height:0;overflow:hidden}
+canvas{display:block;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+footer{justify-content:center;gap:16px;padding:10px 8px max(16px,env(safe-area-inset-bottom));flex-wrap:wrap}
+nav{gap:2px}nav+nav{border-left:1px solid var(--rule);padding-left:14px}
+button{font:inherit;font-size:13px;font-weight:500;white-space:nowrap;padding:0 13px;min-height:39px;border:0;border-radius:9px;background:transparent;color:inherit;cursor:pointer}
+button:hover{background:var(--over)}button[aria-pressed=true]{background:var(--active);color:white}button:focus-visible{outline:3px solid #008deb;outline-offset:1px}
+#spin{border:1px solid var(--rule)}#load{position:fixed;inset:0;background:var(--paper);display:grid;place-content:center;gap:13px;text-align:center;z-index:2;padding:24px}#load[hidden]{display:none}progress{width:min(75vw,280px);height:6px;accent-color:#058de5;margin:auto}
+@media(max-width:930px){footer{gap:4px}nav+nav{border:0;padding:0}button{padding:0 9px;font-size:12px}small{display:none}}
+@media(max-width:760px){header{justify-content:center;font-size:12px;gap:10px;padding:14px 4px 2px}strong{font-size:13px}header span{padding-left:10px}footer{padding:3px 2px max(8px,env(safe-area-inset-bottom))}nav:first-child{width:100%;justify-content:center}button{padding:0 7px;min-height:42px}nav{gap:0}}
+@media(max-width:365px){button{font-size:11px;padding:0 5px}header{font-size:11px}}
+@media(max-height:490px){body{grid-template-rows:minmax(0,1fr) auto}header{display:none}footer{padding:2px;gap:2px}button{font-size:11px;min-height:32px;padding:0 5px}nav:first-child{width:auto}}
+</style>
+<script type="importmap">{"imports":{"three":"./three/build/three.module.min.js"}}</script>
+</head><body>
+<header><strong>FLARIEL</strong><span>Exfoliating Face Scrub · 100 ml</span><small>Drag to rotate &nbsp; · &nbsp; Scroll to zoom &nbsp; · &nbsp; Right-drag to pan</small></header>
+<main aria-label="Interactive product. Drag to rotate, pinch or scroll to zoom. Pan with two fingers or right-drag."></main>
+<footer>
+<nav aria-label="View">
+<button data-view="front" aria-pressed="true" title="Front hero">Front</button>
+<button data-view="back">Back</button><button data-view="qr" title="QR and volume">QR</button>
+<button data-view="ink" title="Raised ink macro">Raised ink</button>
+<button data-view="cap" title="Faceted cap macro">Cap</button>
+<button data-view="base" title="Cap underside">Underside</button>
+</nav>
+<nav aria-label="Lighting"><button data-env="white" aria-pressed="true">Pure white</button><button data-env="rake" title="Ink rake light">Rake light</button><button data-env="dark">Dark studio</button></nav>
+<button id="spin" aria-pressed="false" title="Auto-rotate">↻ Spin</button></footer>
+<div id="load"><strong>FLARIEL</strong><div id="status" role="status">Opening studio…</div><progress max="100" value="0"></progress><button id="retry" hidden>Reload</button></div>
+<script type="module">
+const $=s=>document.querySelector(s), stage=$('main'), panel=$('#load'), msg=$('#status'),meter=$('progress'),retry=$('#retry')
+retry.onclick=()=>location.reload()
+function fail(e){panel.hidden=false;msg.textContent=e.message||'Could not open the preview.';meter.hidden=true;retry.hidden=false;console.error(e)}
+async function modelBytes(){
+ const files=[["product-1.bin", 16777216], ["product-2.bin", 16777216], ["product-3.bin", 226216]], size=files.reduce((a,b)=>a+b[1],0), result=new Uint8Array(size)
+ let done=0
+ for(const [url,n] of files){
+  const start=done
+  const abort=new AbortController(), timeout=setTimeout(()=>abort.abort(),120000)
+  try{
+   const resp=await fetch(url,{signal:abort.signal})
+   if(!resp.ok)throw Error('Missing model data ('+resp.status+'). Check the connection and reload.')
+   const stream=resp.body.getReader()
+   while(true){
+    const {done:end,value}=await stream.read(); if(end)break
+    if(done+value.length>start+n)throw Error('Invalid model size. Please reload.')
+    result.set(value,done);done+=value.length
+    const pc=Math.floor(done/size*100);meter.value=pc;msg.textContent='Loading model · '+pc+'%'
+   }
+   if(done-start!==n)throw Error('Incomplete download. Please reload.')
+  }finally{clearTimeout(timeout)}
+ }
+ msg.textContent='Checking model…'
+ if(!crypto.subtle)throw Error('Open via HTTPS or localhost to verify the model.')
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',result)),x=>x.toString(16).padStart(2,'0')).join('')
+ if(hash!=='f87c05f1edf6bb89b9446324efcec7a24a8f603390ba7522e6d9795ef2cfc9fc')throw Error('Model integrity check failed. Please reload.')
+ panel.dataset.sha256=hash
+ return result.buffer
+}
+async function open(){
+ if(location.protocol==='file:')throw Error('Serve this folder via localhost or GitHub Pages to load the model.')
+ const [T,{OrbitControls},{GLTFLoader}]=await Promise.all([import('three'),import('./three/controls/OrbitControls.js'),import('./three/loaders/GLTFLoader.js')])
+ const r=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
+ r.setPixelRatio(Math.min(2,devicePixelRatio));r.outputColorSpace=T.SRGBColorSpace
+ const canvas=r.domElement;stage.append(canvas)
+ canvas.addEventListener('webglcontextlost',()=>fail(Error('Graphics memory unavailable. Close other 3D views and reload.')))
+ if(r.capabilities.maxTextureSize<4096)throw Error('This preview requires 4096 px texture support.')
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(12,1,.001,5),ctl=new OrbitControls(cam,canvas)
+ scene.background=new T.Color(0xffffff)
+ cam.position.set(0,0,.93);ctl.enableDamping=true;ctl.dampingFactor=.13;ctl.minDistance=.108;ctl.maxDistance=2.3;ctl.autoRotateSpeed=1.3;ctl.zoomSpeed=1.2
+ const bytes=await modelBytes();msg.textContent='Preparing artwork…'
+ const {scene:pack}=await new GLTFLoader().parseAsync(bytes,'')
+ pack.traverse(o=>{if(o.isMesh)for(const name of ['map','normalMap','roughnessMap','clearcoatMap']){
+ const map=o.material[name];if(map)map.anisotropy=Math.min(8,r.capabilities.getMaxAnisotropy())}})
+ scene.add(pack)
+ const room=new T.Scene();room.background=new T.Color(.012,.012,.012)
+ function box(x,y,z,w,h,i){
+  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(i,i,i),side:T.DoubleSide}))
+  m.position.set(x,y,z);m.lookAt(0,0,0);room.add(m)
+ }
+ box(-3,0,3,.46,3.6,7);box(3.5,0,.7,1.2,3.8,1.15);box(.3,4,0,5,4,1.1);box(-3,1,-2,1.6,4,1.2);box(-2,-3,-1,3,2,1.35)
+ const pm=new T.PMREMGenerator(r),target=pm.fromScene(room,0.012);scene.environment=target.texture;pm.dispose()
+ room.children.forEach(o=>{o.geometry.dispose();o.material.dispose()})
+ function sun(x,y,z,n){const d=new T.DirectionalLight(0xffffff,n);d.position.set(x,y,z);scene.add(d);return d}
+ const key=sun(.78,.96,.92,2.82),fill=sun(-.8,.31,.5,.34),rear=sun(.12,.91,-1,2.92),base=sun(.2,-1,.1,.76)
+ const glint=sun(.38,.36,1,.104);const bounce=new T.AmbientLight(0xffffff,.28);scene.add(bounce)
+ const art=document.createElement('canvas');art.width=art.height=256
+ const ctx=art.getContext('2d'),grad=ctx.createRadialGradient(128,128,20,128,128,128)
+ for(const [k,a] of [[0,.5],[.25,.32],[.43,.1],[1,0]])grad.addColorStop(k,'rgba(8,15,23,'+a+')')
+ ctx.fillStyle=grad;ctx.fillRect(0,0,256,256)
+ const foot=new T.Mesh(new T.PlaneGeometry(.082,.082),new T.MeshBasicMaterial({map:new T.CanvasTexture(art),transparent:true,depthWrite:false}))
+ foot.rotation.x=-Math.PI/2;foot.position.y=-.08542;scene.add(foot)
+ const views={front:[0,0,-.00055,.194,.065],back:[180,0,0,.194,.065],qr:[151,0,-.047,.047,.041],ink:[-9,3,.049,.047,.048],cap:[-15,8,-.073,.036,.040],base:[22,-60,-.08,.044,.039]}
+ let flight=null,current='front',dirty=true,previous=0
+ const spin=$('#spin')
+ function active(selector,btn){document.querySelectorAll(selector).forEach(b=>b.setAttribute('aria-pressed',b===btn))}
+ function rotate(on){ctl.autoRotate=on;spin.setAttribute('aria-pressed',on);spin.textContent=on?'Ⅱ Stop':'↻ Spin';if(on){current=null;active('[data-view]',null)}dirty=true}
+ spin.onclick=()=>rotate(!ctl.autoRotate)
+ function fly(name,instant=false){
+  ctl.enableDamping=false;ctl.update();ctl.enableDamping=true
+  rotate(false);current=name;active('[data-view]',$('[data-view='+name+']'))
+  const [az,el,y,ht,wd]=views[name],s=new T.Spherical().setFromVector3(cam.position.clone().sub(ctl.target))
+  let delta=az*Math.PI/180-s.theta;delta=Math.atan2(Math.sin(delta),Math.cos(delta))
+  const radius=Math.max(ht,wd/cam.aspect)/(2*Math.tan(cam.fov*Math.PI/360))+(ht<.1?.014:0)
+  flight={s,delta,phi:(90-el)*Math.PI/180,radius,p:ctl.target.clone(),q:new T.Vector3(0,y,0),start:performance.now(),time:instant||matchMedia('(prefers-reduced-motion: reduce)').matches?0:640}
+  dirty=true
+ }
+ ctl.addEventListener('start',()=>{flight=null;current=null;rotate(false);active('[data-view]',null)})
+ ctl.addEventListener('change',()=>dirty=true)
+ document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>fly(b.dataset.view))
+ document.querySelectorAll('[data-env]').forEach(b=>b.onclick=()=>{
+  const dark=b.dataset.env==='dark',rake=b.dataset.env==='rake'
+  active('[data-env]',b);document.body.classList.toggle('dark',dark);scene.background.setHex(dark?0x101419:0xffffff)
+  key.position.set(...(rake?[.32,.34,1]:[.78,.96,.92]));key.intensity=rake?2.1:2.82;fill.intensity=rake?.38:.34;rear.intensity=dark?3:2.92;bounce.intensity=dark?.14:.28;dirty=true
+ })
+ function resize(){const w=stage.clientWidth,h=Math.max(stage.clientHeight,1);r.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();if(current)fly(current,true);dirty=true}
+ new ResizeObserver(resize).observe(stage);resize()
+ function draw(now){
+  const dt=Math.min(.05,(now-previous)/1000);previous=now
+  if(flight){
+   const {s,delta,phi,radius,p,q,start,time}=flight
+   const t=time?T.MathUtils.clamp((now-start)/time,0,1):1,u=t*t*(3-2*t)
+   ctl.target.lerpVectors(p,q,u)
+   cam.position.setFromSphericalCoords(T.MathUtils.lerp(s.radius,radius,u),T.MathUtils.lerp(s.phi,phi,u),s.theta+delta*u).add(ctl.target)
+   if(t>=1)flight=null;dirty=true
+  }
+  ctl.update(dt)
+  if(dirty){foot.visible=cam.position.y>-.0854;r.render(scene,cam);dirty=false}
+  requestAnimationFrame(draw)
+ }
+ draw(performance.now());panel.hidden=true
+}
+open().catch(fail)
+</script></body></html>
+
